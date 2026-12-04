@@ -2984,7 +2984,7 @@ lang_en(void) {
 static const char*
 lang_code(void) {
 #ifdef APP_RN
-  static const char* const more[] = {"en", "es", "fr", "de", "it", "nl"};
+  static const char* const more[] = {"en", "es", "fr", "de", "it", "nl", "ru"};
   for(const char* code : more) {
     if(!strcmp(settings.lang, code)) {
       return code;
@@ -3010,6 +3010,7 @@ lang_of_console(int console) {
   case 4: return "de";
   case 5: return "it";
   case 6: return "nl";
+  case 8: return "ru";
   default: return "en";
   }
 }
@@ -3076,10 +3077,10 @@ engine_env_check(void) {
 // already chose the English.
 static const char*
 lang_more(const char* en) {
-  static const char* const codes[] = {"es", "fr", "de", "it", "nl"};
+  static const char* const codes[] = {"es", "fr", "de", "it", "nl", "ru"};
   const char* code = lang_code();
 
-  for(int column = 0; column < 5; column++) {
+  for(int column = 0; column < 6; column++) {
     if(strcmp(code, codes[column])) {
       continue;
     }
@@ -9032,7 +9033,7 @@ games_lang(void) {
   static const struct {
     const char* code;
     const char* locale;
-  } map[] = {{"pt", "pt-PT"}, {"en", "en-US"}, {"es", "es-ES"}, {"fr", "fr-FR"}, {"de", "de-DE"}, {"it", "it-IT"}, {"nl", "nl-NL"}};
+  } map[] = {{"pt", "pt-PT"}, {"en", "en-US"}, {"es", "es-ES"}, {"fr", "fr-FR"}, {"de", "de-DE"}, {"it", "it-IT"}, {"nl", "nl-NL"}, {"ru", "ru-RU"}};
   for(const auto& m : map) {
     if(!strcmp(lang_code(), m.code)) {
       return m.locale;
@@ -22377,7 +22378,7 @@ main(void) {
     }
 #ifdef APP_RN
     {  // (the pages' other languages: "es-ES", "es" and so on)
-      static const char* const more[][2] = {{"es", "es-ES"}, {"fr", "fr-FR"}, {"de", "de-DE"}, {"it", "it-IT"}, {"nl", "nl-NL"}};
+      static const char* const more[][2] = {{"es", "es-ES"}, {"fr", "fr-FR"}, {"de", "de-DE"}, {"it", "it-IT"}, {"nl", "nl-NL"}, {"ru", "ru-RU"}};
       for(const auto& one : more) {
         if(!strcmp(lang_code(), one[0])) {
           languages[n++] = string(one[1]);

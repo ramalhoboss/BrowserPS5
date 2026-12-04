@@ -52,7 +52,7 @@ for en in sorted(set(asked)):
     check(en in rows, 'no row for: ' + en)
 for en, to in rows.items():
     check(en in asked, 'a row main.cpp does not ask for: ' + en)
-    check(len(to) == 5 and all(t.strip() == t and t for t in to), 'not five whole texts: ' + en)
+    check(len(to) == 6 and all(t.strip() == t and t for t in to), 'not five whole texts: ' + en)
     for t in to:
         check(marks(t) == marks(en), 'other marks than the English: %s -> %s' % (en, t))
         check('"' not in t and '\\' not in t, 'a quote or a backslash in: ' + t)

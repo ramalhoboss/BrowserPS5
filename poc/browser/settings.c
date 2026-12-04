@@ -201,7 +201,7 @@ _Static_assert(sizeof(accents) / sizeof(accents[0]) == sizeof(themes) / sizeof(t
                "a colour for each theme");
 static const char* const startups[] = {"home", "last", 0};
 // ("es" to "nl": BrowserPS5 RN's, whose pages have tables for them, browser-rn/pages/lang-more.js)
-static const char* const langs[] = {"pt", "en", "es", "fr", "de", "it", "nl", 0};
+static const char* const langs[] = {"pt", "en", "es", "fr", "de", "it", "nl", "ru", 0};
 static const char* const home_kinds[] = {"start", "url", 0};
 static const char* const dpads[] = {"elements", "scroll", "keys", 0};  // "keys": 2026-11-11, the arrow keys to the page
 
