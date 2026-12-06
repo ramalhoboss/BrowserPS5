@@ -72,7 +72,7 @@ All four are captures taken on the console.
 - **Ad blocker** built on WebKit's own content rules, with a list of sites where ads stay on, and **extensions** as user scripts (a Greasy Fork manager is included).
 - **PDF reader** (PDF.js): a PDF a page links to opens in the browser.
 - **Clear error pages** when a site does not load: what happened, in your language, with a button to try again. There is no way past a certificate that fails.
-- **7 languages**: English, Português, Español, Français, Deutsch, Italiano and Nederlands, for the pages, the menus and the browser's own messages. A new install starts in your console's language.
+- **8 languages**: English, Português, Español, Français, Deutsch, Italiano, Nederlands and 简体中文, for the pages, the menus and the browser's own messages. A new install starts in your console's language.
 - **Updates by themselves**: a newer release is fetched in the background and installed the next time you open the browser ([Updating and uninstalling](#updating-and-uninstalling)).
 
 ### Video, sound and graphics
@@ -131,7 +131,7 @@ All four are captures taken on the console.
 | **Libraries built for the PS5** | More than 35: Mesa, GStreamer, FFmpeg, cairo, HarfBuzz, ICU, curl, nghttp2, OpenSSL, SQLite, ANGLE and the rest ([notices](THIRD-PARTY-NOTICES.md)) |
 | **One-file installer** | `BrowserPS5.elf`, 110 MiB: 338 files packed with xz, checked by SHA-256, unpacked on the console in 30 seconds |
 | **Tests** | 287 unit checks on the PC, and 15 scenarios run on the console itself before every release |
-| **Interface** | 7 languages, 16 themes, 1080p at 60 frames a second |
+| **Interface** | 8 languages, 16 themes, 1080p at 60 frames a second |
 
 ```mermaid
 pie showData

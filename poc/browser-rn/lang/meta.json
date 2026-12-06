@@ -28,5 +28,11 @@
   "days": ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"],
   "months": ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"],
   "day": "%w %d %m"
+ },
+ "zh": {
+  "name": "简体中文",
+  "days": ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"],
+  "months": ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
+  "day": "%m%d日 %w"
  }
 }

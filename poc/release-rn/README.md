@@ -38,7 +38,7 @@ BrowserPS5 RN is a full web browser for jailbroken PS5 consoles: its own port of
 - **Ad blocker** built on WebKit's own content rules, with a list of sites where ads stay on, and **extensions** as user scripts (a Greasy Fork manager is included).
 - **PDF reader** (PDF.js): a PDF a page links to opens in the browser.
 - **Clear error pages** when a site does not load: what happened, in your language, with a button to try again. There is no way past a certificate that fails.
-- **7 languages**: English, Português, Español, Français, Deutsch, Italiano and Nederlands, for the pages, the menus and the browser's own messages. A new install starts in your console's language. Sites are told the language you chose.
+- **8 languages**: English, Português, Español, Français, Deutsch, Italiano, Nederlands and 简体中文, for the pages, the menus and the browser's own messages. A new install starts in your console's language. Sites are told the language you chose.
 - **Updates by themselves**: a newer release is fetched in the background and installed the next time you open the browser (*Updating and uninstalling*, below).
 
 ### Video, sound and graphics
@@ -95,7 +95,7 @@ BrowserPS5 RN is a full web browser for jailbroken PS5 consoles: its own port of
 | **Video** | H.264 and VP9 decoded by the PS5's video decoder, up to 3840×2160; sound through the console's audio out |
 | **Network** | curl with HTTP/2; certificates **always verified** against Mozilla's CA list, which the installer brings |
 | **Memory** | 1 GiB of flexible memory for the pages (the most the system grants a title) |
-| **Languages** | English, Português, Español, Français, Deutsch, Italiano, Nederlands |
+| **Languages** | English, Português, Español, Français, Deutsch, Italiano, Nederlands, 简体中文 |
 | **Install size** | `BrowserPS5.elf` 111 MiB; about 450 MB on the console |
 | **Tested on** | PS5 firmware 13.60 with etaHEN and ShadowMountPlus |
 

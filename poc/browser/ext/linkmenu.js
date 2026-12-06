@@ -26,7 +26,8 @@ function (lang) {
     fr: {tab: 'Ouvrir dans un nouvel onglet', priv: 'Ouvrir dans un onglet privé', here: 'Ouvrir ici', picture: 'Ouvrir l\'image', keep: 'Enregistrer l\'image', close: 'Fermer'},
     de: {tab: 'In neuem Tab öffnen', priv: 'In privatem Tab öffnen', here: 'Hier öffnen', picture: 'Bild öffnen', keep: 'Bild speichern', close: 'Schließen'},
     it: {tab: 'Apri in una nuova scheda', priv: 'Apri in una scheda privata', here: 'Apri qui', picture: 'Apri l\'immagine', keep: 'Salva l\'immagine', close: 'Chiudi'},
-    nl: {tab: 'Openen in een nieuw tabblad', priv: 'Openen in een privétabblad', here: 'Hier openen', picture: 'De afbeelding openen', keep: 'De afbeelding opslaan', close: 'Sluiten'}
+    nl: {tab: 'Openen in een nieuw tabblad', priv: 'Openen in een privétabblad', here: 'Hier openen', picture: 'De afbeelding openen', keep: 'De afbeelding opslaan', close: 'Sluiten'},
+    zh: {tab: '在新标签页中打开', priv: '在无痕标签页中打开', here: '在当前标签页中打开', picture: '打开图片', keep: '保存图片', close: '关闭'}
   };
   var words = more[lang] || (en
     ? {tab: 'Open in a new tab', priv: 'Open in a private tab', here: 'Open here', picture: 'Open the picture', keep: 'Save the picture', close: 'Close'}

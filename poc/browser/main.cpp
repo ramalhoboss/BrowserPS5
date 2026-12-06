@@ -2984,7 +2984,7 @@ lang_en(void) {
 static const char*
 lang_code(void) {
 #ifdef APP_RN
-  static const char* const more[] = {"en", "es", "fr", "de", "it", "nl"};
+  static const char* const more[] = {"en", "es", "fr", "de", "it", "nl", "zh"};
   for(const char* code : more) {
     if(!strcmp(settings.lang, code)) {
       return code;
@@ -3010,6 +3010,7 @@ lang_of_console(int console) {
   case 4: return "de";
   case 5: return "it";
   case 6: return "nl";
+  case 11: return "zh";  // Simplified Chinese
   default: return "en";
   }
 }
@@ -3076,11 +3077,10 @@ engine_env_check(void) {
 // already chose the English.
 static const char*
 lang_more(const char* en) {
-  static const char* const codes[] = {"es", "fr", "de", "it", "nl"};
   const char* code = lang_code();
 
-  for(int column = 0; column < 5; column++) {
-    if(strcmp(code, codes[column])) {
+  for(size_t column = 0; column < sizeof(lang_c_codes) / sizeof(lang_c_codes[0]); column++) {
+    if(strcmp(code, lang_c_codes[column])) {
       continue;
     }
     for(const lang_c_row& row : lang_c) {
@@ -3108,7 +3108,7 @@ lang_apply(void) {
   if(own_page_shown(START_URL) || own_page_shown(SETTINGS_URL)) {
     run_script(PAGE, script, 0, ignore_result);
   }
-  POC_LOG("lang: %s", lang_en() ? "en" : "pt");
+  POC_LOG("lang: %s", lang_code());
 }
 
 
@@ -9032,7 +9032,8 @@ games_lang(void) {
   static const struct {
     const char* code;
     const char* locale;
-  } map[] = {{"pt", "pt-PT"}, {"en", "en-US"}, {"es", "es-ES"}, {"fr", "fr-FR"}, {"de", "de-DE"}, {"it", "it-IT"}, {"nl", "nl-NL"}};
+  } map[] = {{"pt", "pt-PT"}, {"en", "en-US"}, {"es", "es-ES"}, {"fr", "fr-FR"}, {"de", "de-DE"}, {"it", "it-IT"},
+             {"nl", "nl-NL"}, {"zh", "zh-Hans"}};
   for(const auto& m : map) {
     if(!strcmp(lang_code(), m.code)) {
       return m.locale;
@@ -12027,7 +12028,7 @@ error_page_show(WKPageRef p, const char* url, const char* domain, int code, cons
            "<!doctype html><html lang=\"%s\"><meta charset=\"utf-8\"><title>%s</title><style>%s</style>"
            "<main><div class=\"ic\"><svg viewBox=\"0 0 24 24\">%s</svg></div><h1>%s</h1><p class=\"host\">%s</p><p>%s</p>"
            "%s<small>%s %d%s%s</small></main>",
-           lang_code(), host_text, style, icon, title, host_text, text, again,
+           !strcmp(lang_code(), "zh") ? "zh-CN" : lang_code(), host_text, style, icon, title, host_text, text, again,
            domain, code, said[0] ? " \u00b7 " : "", said);
   char* mended = utf8_mended(html);  // (one byte that is not UTF-8 in it and the engine would get an empty page: run_script())
   WKStringRef page_html = string(mended ? mended : html);
@@ -22052,8 +22053,13 @@ translate_page(void) {
     bar_notify(lang_en() ? LM("Open a page first") : "Abre uma página primeiro", "globe");
     return;
   }
-  size_t n = (size_t)snprintf(to, sizeof(to), "https://translate.google.com/translate?sl=auto&tl=%s&u=",
-                              !strcmp(lang_code(), "pt") ? "pt-PT" : lang_code());
+  const char* target = lang_code();
+  if(!strcmp(target, "pt")) {
+    target = "pt-PT";
+  } else if(!strcmp(target, "zh")) {
+    target = "zh-CN";
+  }
+  size_t n = (size_t)snprintf(to, sizeof(to), "https://translate.google.com/translate?sl=auto&tl=%s&u=", target);
   for(const unsigned char* c = (const unsigned char*)url; *c && n + 4 < sizeof(to); c++) {
     if(isalnum(*c) || *c == '-' || *c == '_' || *c == '.' || *c == '~') {
       to[n++] = (char)*c;
@@ -22371,21 +22377,11 @@ main(void) {
   {
     WKTypeRef languages[4];
     size_t n = 0;
-    if(!lang_en()) {
-      languages[n++] = string("pt-PT");
-      languages[n++] = string("pt");
+    const char* code = lang_code();
+    if(strcmp(code, "en")) {
+      languages[n++] = string(!strcmp(code, "zh") ? "zh-CN" : games_lang());
+      languages[n++] = string(code);
     }
-#ifdef APP_RN
-    {  // (the pages' other languages: "es-ES", "es" and so on)
-      static const char* const more[][2] = {{"es", "es-ES"}, {"fr", "fr-FR"}, {"de", "de-DE"}, {"it", "it-IT"}, {"nl", "nl-NL"}};
-      for(const auto& one : more) {
-        if(!strcmp(lang_code(), one[0])) {
-          languages[n++] = string(one[1]);
-          languages[n++] = string(one[0]);
-        }
-      }
-    }
-#endif
     languages[n++] = string("en-US");
     languages[n++] = string("en");
     WKArrayRef list = WKArrayCreate(languages, n);

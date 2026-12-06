@@ -172,7 +172,7 @@ body.paired #main { display: block; }
     <p>Escreve o código de 6 algarismos que aparece na TV, em Definições → Telemóvel.</p>
     <form id="pair-form" autocomplete="off">
       <input id="pin" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="000000" aria-label="Código">
-      <button class="btn primary" type="submit" data-en="Connect">Ligar</button>
+      <button class="btn primary" type="submit" data-en="Connect" data-zh="连接">Ligar</button>
     </form>
     <div id="pair-error"></div>
     <div class="hint">O telemóvel e a consola têm de estar na mesma rede.</div>
@@ -730,7 +730,8 @@ function fsFileIcon(name) {
        : FS_SOUND.test(name) ? 'speaker-2' : /\.zip$/i.test(name) ? 'box' : 'document';
 }
 function fsWhen(t) {
-  return t > 0 ? new Date(t * 1000).toLocaleDateString(LANG == 'en' ? 'en-GB' : 'pt-PT') : '';
+  const locale = LANG === 'zh' ? 'zh-CN' : LANG === 'en' ? 'en-GB' : 'pt-PT';
+  return t > 0 ? new Date(t * 1000).toLocaleDateString(locale) : '';
 }
 // One line: an icon, a name (never translated when it is a file's) and a note.
 function fsRow(icon, title, note, plain) {

@@ -28,7 +28,7 @@ sed -i 's|inlined export .MAX_AUTO_SCALE \*/1.25)|inlined export .MAX_AUTO_SCALE
 grep -l '\.mjs' $D/web/viewer.html $D/web/viewer.js $D/build/pdf.js $D/build/pdf.worker.js | sed 's/^/still names a .mjs: /' || true
 for d in images cmaps standard_fonts wasm iccs; do [ -d $src/web/$d ] && cp -r $src/web/$d $D/web/; done
 cp $src/web/locale/locale.json $D/web/locale/
-for l in en-US pt-PT pt-BR; do [ -d $src/web/locale/$l ] && cp -r $src/web/locale/$l $D/web/locale/; done
+for l in en-US pt-PT pt-BR zh-CN; do [ -d $src/web/locale/$l ] && cp -r $src/web/locale/$l $D/web/locale/; done
 (cd $T && tar --format=ustar --owner=0 --group=0 -cf $out user/homebrew/browserps5-rn/pdfjs)
 echo "pdfjs-rn.tar: $(tar -tf $out | grep -vc '/$') files, $(du -m $out | cut -f1) MiB, PDF.js $(grep -m1 -o 'pdfjsVersion = "[0-9.]*"' $src/build/pdf.mjs)"
 rm -rf $T

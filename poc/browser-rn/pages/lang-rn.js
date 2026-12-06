@@ -144,7 +144,7 @@ function setLang(lang) {
     langRestore(document.documentElement);
   }
   LANG = lang;
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   if (lang !== 'pt') {
     langNode(document.documentElement);
     langObserver = new MutationObserver(records => {

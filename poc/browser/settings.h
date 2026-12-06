@@ -32,7 +32,7 @@ extern "C" {
 
 typedef struct settings {
   char theme[32];        // theme.css's data-theme
-  char lang[4];          // the own pages' language: "pt" or "en" (lang.js, docs/13-idioma.md)
+  char lang[4];          // short language code for the browser's own pages
   char startup[8];       // "home", or "last": the page open at the end
   char home_kind[8];     // "start" (start.html) or "url"
   char home_url[1024];

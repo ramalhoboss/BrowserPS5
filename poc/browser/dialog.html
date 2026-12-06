@@ -157,7 +157,7 @@ function size(n) {
   const u = ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = 0;
   while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
-  return (i ? n.toFixed(n < 10 ? 1 : 0) : String(n)).replace('.', LANG === 'en' ? '.' : ',') + ' ' + u[i];
+  return (i ? n.toFixed(n < 10 ? 1 : 0) : String(n)).replace('.', LANG === 'en' || LANG === 'zh' ? '.' : ',') + ' ' + u[i];
 }
 
 function renderPlaces() {
