@@ -12,10 +12,14 @@ const base = read('../../browser/lang.js');
 const rn = read('../pages/lang-rn.js');
 const more = fs.existsSync(path.join(__dirname, '../pages/lang-more.js')) ? read('../pages/lang-more.js') : '';
 const tail = '\nif (typeof LANG_LAZY !== "undefined") for (const c of Object.keys(LANG_LAZY)) langWake(c);' +
-  '\nreturn {LANG_EN, LANG_EN_PATTERNS, langEn, T, langDay, set: l => { LANG = l; }, more: typeof LANG_MORE === "undefined" ? {} : LANG_MORE};';
+  '\nreturn {LANG_EN, LANG_EN_PATTERNS, langEn, T, langDay, setLang, set: l => { LANG = l; }, more: typeof LANG_MORE === "undefined" ? {} : LANG_MORE};';
 const document = {querySelectorAll: () => []};
 const A = new Function('document', base + tail)(document);
-const B = new Function('document', base + rn + more + tail)(document);
+class MutationObserver {
+  observe() {}
+  disconnect() {}
+}
+const B = new Function('document', 'MutationObserver', base + rn + more + tail)(document, MutationObserver);
 let pass = 0, fail = 0;
 function check(ok, what) {
   if (ok) pass++; else { fail++; if (fail <= 40) console.log('FAIL: ' + what); }
@@ -62,5 +66,20 @@ for (const [code, table] of Object.entries(B.more)) {
               table.patterns.length + ' of ' + patterns.length + ' patterns; "' + B.langDay(day) + '"; "' + B.langEn('Favoritos') +
               '", "' + B.langEn('3 de 5 (o máximo)') + '", "' + B.T('faltam %s', '2 min') + '"');
 }
+
+// Switching languages also translates HTML with an explicit English fallback.
+const button = {nodeType: 1, innerHTML: 'Ligar', closest: () => null,
+  getAttribute: name => ({'data-en': 'Connect', 'data-zh': '连接'})[name] ?? null};
+document.documentElement = {nodeType: 1, lang: 'pt', firstChild: button, closest: () => null, getAttribute: () => null};
+document.dispatchEvent = () => {};
+B.set('pt');
+B.setLang('zh');
+check(document.documentElement.lang === 'zh-CN' && button.innerHTML === '连接', 'Chinese HTML language and translation');
+check(B.langDay(day) === '3月7日 星期六', 'Chinese date');
+B.setLang('en');
+check(document.documentElement.lang === 'en' && button.innerHTML === 'Connect', 'switch from Chinese to English');
+B.setLang('pt');
+check(document.documentElement.lang === 'pt' && button.innerHTML === 'Ligar', 'restore the original Portuguese');
+
 console.log((fail ? 'FAIL' : 'PASS') + ': ' + pass + ' checks, ' + fail + ' failed, ' + Object.keys(B.more).length + ' more language(s)');
 process.exit(fail ? 1 : 0);

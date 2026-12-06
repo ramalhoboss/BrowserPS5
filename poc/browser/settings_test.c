@@ -110,13 +110,13 @@ main(void) {
     CHECK(settings_set(&c, "web_in_title", "2") == -1 && c.web_in_title == 0);
     CHECK(settings_set(&c, "web_in_title", "1") == 1 && c.web_in_title == 1);
   }
-  // The language (docs/13-idioma.md): Portuguese first; since 2026-11-14 also
-  // en, es, fr, de, it and nl (RN's pages have tables for them); others refused.
+  // Portuguese by default. Supported languages can be selected and saved.
   CHECK(!strcmp(s.lang, "pt"));
   CHECK(settings_set(&s, "lang", "en") == 1 && !strcmp(s.lang, "en"));
   CHECK(settings_set(&s, "lang", "xx") == -1 && !strcmp(s.lang, "en"));
   CHECK(settings_set(&s, "lang", "fr") == 1 && !strcmp(s.lang, "fr"));
   CHECK(settings_set(&s, "lang", "nl") == 1 && !strcmp(s.lang, "nl"));
+  CHECK(settings_set(&s, "lang", "zh") == 1 && !strcmp(s.lang, "zh"));
   CHECK(settings_set(&s, "lang", "pt") == 1);
   CHECK(settings_set(&s, "zoom", "125") == 1 && s.zoom == 125);
   CHECK(settings_set(&s, "zoom", "1000") == -1);
@@ -162,12 +162,13 @@ main(void) {
   }
   memset(s.ad_allow, 0, sizeof(s.ad_allow));  // memcmp() below: no bytes left after the end
   settings_set(&s, "ad_allow", "example.com");
+  CHECK(settings_set(&s, "lang", "zh") == 1);
   snprintf(path, sizeof(path), "%s/settings.txt", dir);
   CHECK(!settings_save(&s, path));
   CHECK(!settings_load(&t, path));
   CHECK(!memcmp(&s, &t, sizeof(s)));
   CHECK(settings_json(&s, json, sizeof(json)) > 0);
-  CHECK(strstr(json, "\"theme\": \"rubi\"") && strstr(json, "\"zoom\": 125"));
+  CHECK(strstr(json, "\"theme\": \"rubi\"") && strstr(json, "\"zoom\": 125") && strstr(json, "\"lang\": \"zh\""));
   CHECK(!strcmp(settings_engine(&s)->id, "google"));
   // The engine: a file from before 2026-11-05 (DuckDuckGo, never picked)
   // gets Google, the default now; one the user picked stays.

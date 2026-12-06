@@ -763,8 +763,9 @@ function langNode(n) {
   }
   if (n.nodeType !== 1 || langSkip(n)) return;
   const done = langElements.get(n) || {};
-  if (n.hasAttribute('data-en') && !done.html) {
-    done.html = [n.innerHTML, n.getAttribute('data-en')];
+  const htmlTranslation = n.getAttribute('data-' + LANG) ?? n.getAttribute('data-en');
+  if (htmlTranslation !== null && !done.html) {
+    done.html = [n.innerHTML, htmlTranslation];
     langElements.set(n, done);
     n.innerHTML = done.html[1];
     return;

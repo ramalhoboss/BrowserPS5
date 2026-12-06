@@ -374,7 +374,7 @@ main(int argc, char** argv) {
   // ---- the console's language: one the browser has, for any number at all
   static const struct { int console; const char* want; } langs[] = {
     {0, "en"}, {1, "en"}, {2, "fr"}, {3, "es"}, {4, "de"}, {5, "it"}, {6, "nl"}, {7, "pt"}, {8, "en"}, {17, "pt"}, {18, "en"},
-    {20, "es"}, {22, "fr"}, {-1, "en"}, {99, "en"}, {0x7fffffff, "en"},
+    {10, "en"}, {11, "zh"}, {20, "es"}, {22, "fr"}, {-1, "en"}, {99, "en"}, {0x7fffffff, "en"},
   };
   for(const auto& c : langs) {
     check(!strcmp(lang_of_console(c.console), c.want), "the browser's language for the console's", std::to_string(c.console));

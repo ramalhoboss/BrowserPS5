@@ -130,20 +130,31 @@
   // (main.cpp user_agent_for()) and which the controller drives
   // (dpad_keys_now(): the D-pad is the arrow keys there, cross is Enter). A
   // tile of the browser's, after the favorites: 2160p starts by itself.
+  const tvLanguage = () => {
+    const tile = grid.querySelector('.tile.tv');
+    if (!tile)
+      return;
+    tile.querySelector('.name').textContent = LANG === 'pt' ? 'YouTube na TV' : 'YouTube TV';
+    tile.querySelector('.host').textContent = LANG === 'zh' ? '用方向键和 ✕ 操作'
+      : LANG === 'pt' ? 'D-pad e ✕, como numa televisão' : 'D-pad and ✕, as on a television';
+  };
+  document.addEventListener('langchange', tvLanguage);
   const tv = () => {
     if (grid.querySelector('.tile.tv'))
       return;
-    const pt = /^pt/i.test(navigator.language || '');
     const a = el('a', 'tile service tv');
     a.href = 'https://www.youtube.com/tv';
     a.dataset.url = a.href;
     const picture = avatar('YouTube');
     picture.dataset.icon = '1';  // its letter stays: no icon is asked for
     picture.style.background = 'linear-gradient(160deg, #ff0033, #a80022)';
-    const name = el('div', 'name', pt ? 'YouTube na TV' : 'YouTube TV');
+    const name = el('div', 'name');
     name.setAttribute('translate', 'no');
-    a.append(picture, name, el('div', 'host', pt ? 'D-pad e \u2715, como numa televis\u00e3o' : 'D-pad and \u2715, as on a television'));
+    const hint = el('div', 'host');
+    hint.setAttribute('translate', 'no');
+    a.append(picture, name, hint);
     grid.insertBefore(a, grid.querySelector('.tile.add'));
+    tvLanguage();
   };
 
   // 2026-11-17: the icons are asked for once the page has loaded, not while it loads. An icon is a picture from
@@ -263,6 +274,16 @@
          hShots: 'Jouw opnamen', hMore: 'Meer tonen', hHdr: '{n} in HDR, die de browser nog niet toont', hPrev: 'Vorige', hNext: 'Volgende',
          hDiscord: 'Naar Discord sturen', hHook: 'Discord-webhook', hHookHelp: 'Plak het webhookadres van het kanaal: in Discord Serverinstellingen → Integraties → Webhooks → Webhook-URL kopiëren. Het blijft in deze browser voor de volgende keren.', hHookSave: 'Opslaan en sturen', hHookForget: 'Webhook vergeten', hHookCancel: 'Annuleren',
          lib: 'Jouw games', libLoading: 'Je games worden gelezen…', libNone: 'Geen games gevonden op deze console.', libNoMatch: 'Geen game met die naam.', libRecent: 'Recent', libAz: 'A–Z', libEvery: 'Alle', libFind: 'Zoek een game', libTrophies: 'Trofeeën', libSum: '{w} trofeeën gewonnen · {p} platina in zicht'},
+    zh: {title: '你的游戏', open: '正在运行', played: '上次游玩', there: '在主机上', guide: '攻略', trophies: '奖杯',
+         videos: '视频', wiki: '百科', maps: '地图', time: '通关时长', news: '资讯', live: '直播', others: '其他游戏',
+         today: '今天', yesterday: '昨天', days: '{n} 天前', guideQ: '流程攻略', mapQ: '互动地图', cheats: '金手指', cheatsQ: '金手指代码',
+         cFiles: 'etaHEN 金手指文件', cLoading: '正在查找 etaHEN 仓库…', cNone: 'etaHEN 仓库中还没有此游戏的金手指文件。', cFailed: '无法读取 etaHEN 仓库。请检查网络。', cSave: '保存到主机', cThere: '在主机上', cAsked: '已请求', cYours: '你的版本', cWeb: '在网上查找金手指', cClose: '关闭', cNoEta: '此主机上找不到 etaHEN 文件夹，文件将保存到“下载”。', cHow: '游戏运行时，打开 etaHEN 的金手指菜单。请选择与游戏版本匹配的文件。', cVersion: '你的游戏版本',
+         hPlay: '启动游戏', hTrophies: '奖杯', hMissing: '待获得', hWon: '已获得', hHidden: '隐藏奖杯', hShow: '显示', hHow: '获取方法', hLoading: '正在读取奖杯…', hNone: '未从此主机读取到此游戏的奖杯。', hHowQ: '奖杯获取攻略', hGrades: ['铜杯', '银杯', '金杯', '白金杯'],
+         hNotes: '你的笔记', hNotesPh: '代码、坐标、待办事项… 笔记会随此游戏保存。', hNotesKept: '已保存笔记', hPins: '已收藏的网页', hUnpin: '移除', hPinsNone: '打开攻略或地图的菜单，选择“收藏到游戏”，网页就会显示在这里。',
+         patches: '补丁', patchesQ: '60 帧补丁', pFiles: 'etaHEN 补丁', pLoading: '正在查找补丁列表…', pNone: '社区补丁列表（PS-Game-Patch）中还没有此游戏的补丁。', pFailed: '无法读取补丁列表。请检查网络。', pOn: '开启', pOff: '关闭', pAny: '任意版本', pFor: '适用于 {v} 版本', pBy: '作者：{a}', pWeb: '在网上查找补丁', pHow: '启动游戏时，etaHEN 补丁插件会应用已开启的补丁。每个补丁适用于对应的游戏版本，请按需开启。', pNoEta: '此主机上找不到 etaHEN 文件夹，无法在这里启用补丁。', pNoPlugin: '补丁开关已保存在此主机上。要应用补丁，还需要 etaHEN 的 itemzflow_xml_patches 插件。', pPlugT: '缺少 etaHEN 补丁插件', pPlugSteps: ['etaHEN 没有发布预编译版本。可使用其插件 SDK 编译 etaHEN-Plugins 仓库中的 Plugin_samples/itemzflow_xml_patches。', '通过 etaHEN 的 FTP 将 .plugin 文件复制到 /data/etaHEN/plugins，或复制到 USB 存储设备中的 etaHEN/plugins 文件夹。', '在 etaHEN 工具箱的“插件”中启动该插件，或重新加载 etaHEN。', '在这里开启所需补丁，然后启动游戏。此提示会消失。'], pPlugWeb: '在 GitHub 上查看插件', pPlugHow: '缺少什么',
+         hShots: '你的截图和视频', hMore: '显示更多', hHdr: '{n} 项 HDR 内容暂时无法在浏览器中显示', hPrev: '上一项', hNext: '下一项',
+         hDiscord: '发送到 Discord', hHook: 'Discord Webhook', hHookHelp: '请在此粘贴频道的 Webhook 网址。在 Discord 中依次选择“服务器设置 → 集成 → Webhook → 复制 Webhook 网址”。浏览器会保存它，方便下次发送。', hHookSave: '保存并发送', hHookForget: '移除 Webhook', hHookCancel: '取消',
+         lib: '你的游戏库', libLoading: '正在读取游戏库…', libNone: '此主机上没有找到游戏。', libNoMatch: '找不到该名称的游戏。', libRecent: '最近游玩', libAz: '按名称', libEvery: '全部', libFind: '查找游戏', libTrophies: '奖杯', libSum: '已获得 {w} 个奖杯 · {p} 个游戏即将白金'},
   };
   const t = TEXTS[String(data.lang || 'pt')] || TEXTS.en;
   const q = encodeURIComponent;
@@ -1189,6 +1210,10 @@
          live: 'Live', web: 'Games in de browser', net: 'Netwerktest', plusQ: 'PS Plus games van de maand', newsUrl: 'https://www.eurogamer.nl/',
          console: 'Console', hlTitle: 'Gezondheid van de console', hlCpu: 'Processor', hlSoc: 'Chip', hlPower: 'Verbruik', hlFreq: 'Frequentie', hlFan: 'Doel van de ventilator', hlUp: 'Aan sinds', hlDisks: 'Opslag', hlNet: 'Netwerk', hlFree: 'vrij van', hlNone: 'geen meting', hlMem: 'Geheugen', hlClose: 'Sluiten', hlNoNet: 'geen netwerk',
          hlTest: 'Netwerk testen', hlTesting: 'Meten…', hlPing: 'Vertraging', hlDown: 'Download', hlTestFail: 'Meten lukte niet (geen netwerk?)'},
+    zh: {title: '玩家专区', releases: '新作发售', deals: '优惠', plus: '本月 PS Plus', news: '游戏资讯',
+         live: '直播', web: '网页游戏', net: '网络测试', plusQ: 'PS Plus 本月会免游戏', newsUrl: 'https://www.ign.com/',
+         console: '主机', hlTitle: '主机状态', hlCpu: '处理器', hlSoc: '芯片', hlPower: '功耗', hlFreq: '频率', hlFan: '风扇目标转速', hlUp: '已运行', hlDisks: '存储', hlNet: '网络', hlFree: '可用，共', hlNone: '暂无读数', hlMem: '内存', hlClose: '关闭', hlNoNet: '未联网',
+         hlTest: '测试网络', hlTesting: '正在测试…', hlPing: '延迟', hlDown: '下载速度', hlTestFail: '测试失败，请检查网络'},
   };
   const t = TEXTS[String(data.lang || 'pt')] || TEXTS.en;
   const links = [
@@ -1396,6 +1421,12 @@
          eta: 'De homebrew-enabler: cheats, patches, plugins en het gereedschapsmenu', web: 'Homebrew-launcher in de browser, met geporte games (Doom, Diablo, Duke Nukem 3D...)',
          elf: 'ELF-payloadlader op poort 9021', ftp: 'FTP-server voor de bestanden van de console', sh: 'Opdrachtregel via het netwerk (telnet)',
          klog: 'Het systeemlogboek via het netwerk', sdk: 'De SDK om payloads te maken', running: 'Draait op de console · poort {p}', there: 'Geïnstalleerd op de console', launch: 'Launcher openen', ftpUse: 'Op een pc: ftp://{ip}:2121'},
+    zh: {hb: '自制软件', title: '自制软件社区', loading: '正在读取 GitHub 上的版本…', failed: '无法读取 GitHub。请检查网络。如果请求次数过多，请一小时后再试。',
+         fresh: '新版', since: '上次查看后更新', notes: '发行说明', page: '在 GitHub 上查看', files: '文件', close: '关闭', refresh: '刷新',
+         read: '读取时间：{t}', how: '.elf 文件会保存到“下载”。连按两次“运行”即可将其发送到主机的载荷加载器。',
+         eta: '自制软件工具，包含金手指、补丁、插件和工具箱', web: '浏览器中的自制软件启动器，含 Doom、Diablo、Duke Nukem 3D 等移植游戏',
+         elf: 'ELF 载荷加载器，端口 9021', ftp: '用于管理主机文件的 FTP 服务器', sh: '网络命令行（Telnet）',
+         klog: '通过网络查看系统日志', sdk: '用于开发载荷的 SDK', running: '正在主机上运行 · 端口 {p}', there: '已安装到主机', launch: '打开启动器', ftpUse: '在电脑上访问 ftp://{ip}:2121'},
   };
   const t = TEXTS[String(data.lang || 'pt')] || TEXTS.en;
   // (2026-11-16) the port each tool listens on when it runs: the app says which answer (main.cpp services_tell())
