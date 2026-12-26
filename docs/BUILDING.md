@@ -48,5 +48,6 @@ PS5_Vulkan fork), cmake ≥ 3.20, ninja, perl, python3, ruby, git, node (for the
 6. The release: `poc/release-rn/build-release-rn.sh` → `BrowserPS5.elf`, the uninstallers and the zip.
 
 The browser's unit tests run on the PC: `make -C poc/browser test`. The IPC transport's (WebKit's messages over TCP
-and named shared memory): `bash poc/webkit/ipc-transport/test.sh`. The touch pad's gestures:
+and named shared memory): `bash poc/webkit/ipc-transport/test.sh`. The sound sink (a live source, as Web Audio,
+and a file, against a stand-in for the title): `bash poc/media/ps5audiosink/sink_host_test.sh`. The touch pad's gestures:
 `cc -O2 -Wall -Werror poc/hello_page/touch_surface_test.c -lm -o touch_test && ./touch_test`.

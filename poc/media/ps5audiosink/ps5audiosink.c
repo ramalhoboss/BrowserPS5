@@ -34,7 +34,8 @@ along with this program; see the file COPYING. If not, see
 // instead, through a ring in shared memory (../../common/audio_ring.h), and
 // the title plays it: while an app is in front the system silences other
 // processes' sound, and the WebProcess is a payload (heard on 2026-11-04).
-// The ring's free space is then the clock: write() waits while it is full.
+// The title's pace is then the clock: write() waits while RING_QUEUE_FRAMES
+// are queued.
 // Without the title (no ring, gst_probe, the CPU browser) the sink opens a
 // port of its own, as before.
 
@@ -138,7 +139,13 @@ port_closing(int32_t handle) {
 // with sound, YouTube played at 0.4x (V3, 2026-11-04), and the port is the
 // clock.
 #define REPORT_FRAMES (48000 * 5)
-// How long write() sleeps while the title's ring is full.
+// How much of the title's ring write() fills: 21 ms of its 85. GStreamer's ring
+// buffer thread runs ahead of the sound by all that waits here, and a live
+// source (Web Audio) has only the sink's latency, 48 ms: behind that thread its
+// samples are dropped. With the whole ring filled it was 90 ms ahead, and Web
+// Audio was silent.
+#define RING_QUEUE_FRAMES (4 * AUDIO_RING_BLOCK)
+// How long write() sleeps while that much waits.
 #define RING_WAIT_US  2000
 
 typedef struct {
@@ -414,7 +421,7 @@ account(Ps5AudioSink* self, guint frames, gint64 before, gint64 after) {
 
 
 // Into our ring of the title's as room comes: the title takes 256 frames
-// every 5.3 ms, so this waits about that long when the ring is full. If the
+// every 5.3 ms, so this waits about that long when enough is queued. If the
 // title stops playing (closed from the system), the sound is dropped at the
 // pace of real time, so the pipeline goes on and can close. reset() makes
 // it return early.
@@ -426,7 +433,7 @@ ring_write(Ps5AudioSink* self, const guint8* data, guint frames) {
     uint64_t written = slot->written;  // only this thread moves it
     uint64_t read = __atomic_load_n(&slot->read, __ATOMIC_ACQUIRE);
     uint64_t queued = written - read;
-    guint room = queued < AUDIO_RING_FRAMES ? AUDIO_RING_FRAMES - (guint)queued
+    guint room = queued < RING_QUEUE_FRAMES ? RING_QUEUE_FRAMES - (guint)queued
                                             : 0;
     if(!room) {
       if(!audio_ring_alive(self->ring)) {
