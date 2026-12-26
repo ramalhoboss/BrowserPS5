@@ -6,6 +6,10 @@
 
 #include <stdint.h>
 
+int32_t sceAudioInInit(void) {
+  return -1;
+}
+
 int32_t sceAudioInOpen(int32_t user, int32_t type, int32_t index, uint32_t len, uint32_t freq, uint32_t param) {
   (void)user;
   (void)type;

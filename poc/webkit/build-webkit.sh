@@ -128,10 +128,10 @@ if [[ -n "$MEDIA" ]]; then
     # into WebProcess.elf and NetworkProcess.elf too (15 MB each).
     DEP_GROUP+=" $(grep -v -- '^-Wl,--undefined=' <<< "$gst_libs" | tr '\n' ' ' || true)"
     SHARED_MEDIA=" $(grep -- '^-Wl,--undefined=' <<< "$gst_libs" | tr '\n' ' ' || true)"
-    DEP_GROUP+=" -lresolv -lSceAudioOut"
+    DEP_GROUP+=" -lresolv -lSceAudioOut -lSceUserService -L$WORK/ps5audiosink -lSceAudioIn"
     gst_dirs=$("$PKG_CONFIG" --cflags-only-I gstreamer-full-1.0 \
                | tr ' ' '\n' | sed -n 's/^-I//p' | awk '!seen[$0]++' | paste -sd ';')
-    CMAKE_MEDIA=(-DBROWSERPS5_MEDIA=ON "-DBROWSERPS5_GSTREAMER_INCLUDE_DIRS=$gst_dirs")
+    CMAKE_MEDIA=(-DBROWSERPS5_MEDIA=ON -DENABLE_MEDIA_STREAM=ON "-DBROWSERPS5_GSTREAMER_INCLUDE_DIRS=$gst_dirs")
 fi
 # Closed in step 1, after our replacements for Sony's libraries.
 
@@ -223,9 +223,19 @@ if [[ -n "$MEDIA" ]]; then
         $("$PKG_CONFIG" --cflags gstreamer-base-1.0) \
         -c "$HERE/../media/ps5audiosink/ps5videosink.c" \
         -o "$WORK/ps5audiosink/ps5videosink.o"
+    # The microphone, which WebCore registers with GStreamer's devices.
+    # shellcheck disable=SC2046 # one word per flag
+    "$CC" -O2 -fPIC -Wall -Werror -DBROWSERPS5_CRASH_HOOK \
+        $("$PKG_CONFIG" --cflags gstreamer-audio-1.0) \
+        -c "$HERE/../media/ps5audiosrc/ps5audiosrc.c" \
+        -o "$WORK/ps5audiosink/ps5audiosrc.o"
     rm -f "$WORK/ps5audiosink/libPs5AudioSink.a"
     "$AR" rcs "$WORK/ps5audiosink/libPs5AudioSink.a" "$WORK/ps5audiosink/ps5audiosink.o" \
-        "$WORK/ps5audiosink/ps5videosink.o"
+        "$WORK/ps5audiosink/ps5videosink.o" "$WORK/ps5audiosink/ps5audiosrc.o"
+    # The SDK has no stub of libSceAudioIn: a link-only one, as the title makes.
+    "$CC" -O2 -fPIC -c "$HERE/../browser/title/audioin_link_stub.c" -o "$WORK/ps5audiosink/audioin_stub.o"
+    "$LD" --shared -soname libSceAudioIn.sprx -o "$WORK/ps5audiosink/libSceAudioIn.so" \
+        "$WORK/ps5audiosink/audioin_stub.o"
     DEP_GROUP+=" $WORK/ps5audiosink/libPs5AudioSink.a"
     SHIMS+=("$WORK/ps5audiosink/libPs5AudioSink.a")
     SHIMS_SUM="$WORK/shims-media.sum"
@@ -430,8 +440,35 @@ patch_source WebCore/page/SecurityOrigin.cpp \
 # script for both: patch_source starts from the file as WebKit has it.
 patch_source WebKit/PlatformPlayStation.cmake \
     "s|playstation/WKRunloop\\.|playstation/WKRunLoop.|
-/^if (USE_GRAPHICS_LAYER_WC)\$/e cat $HERE/cpu/webkit-async-sources.cmake" \
-    "WKRunLoop file name case, the async scrolling coordinator"
+/^if (USE_GRAPHICS_LAYER_WC)\$/e cat $HERE/cpu/webkit-async-sources.cmake $HERE/media/webkit-mic-sources.cmake" \
+    "WKRunLoop file name case, the async scrolling coordinator, the microphone's sources"
+
+# The microphone (media/webkit-mic-sources.cmake; ENABLE_MEDIA_STREAM, on with MEDIA): the GLib ports' code
+# for listing the devices, on this port too, and poc/media/ps5audiosrc registered with GStreamer's devices.
+for file in WebKit/WebProcess/glib/UserMediaCaptureManager.cpp WebKit/WebProcess/glib/UserMediaCaptureManager.h; do
+    patch_source "$file" \
+        's/^#if USE(GLIB) \&\& ENABLE(MEDIA_STREAM)$/#if (USE(GLIB) || PLATFORM(PLAYSTATION)) \&\& ENABLE(MEDIA_STREAM) \/\/ BrowserPS5/' \
+        "the microphone's list on PlayStation"
+done
+patch_source WebKit/UIProcess/UserMediaPermissionRequestManagerProxy.cpp \
+    's/^#if !USE(GLIB)$/#if !USE(GLIB) \&\& !PLATFORM(PLAYSTATION) \/\/ BrowserPS5: GStreamer is in the WebProcess only/' \
+    "the UIProcess asking the WebProcess for the devices"
+patch_source WebKit/WebProcess/playstation/WebProcessPlayStation.cpp \
+    's|^#include "LogInitialization.h"$|&\n#if ENABLE(MEDIA_STREAM)\n#include "UserMediaCaptureManager.h"\n#endif|
+     s|^    applyProcessCreationParameters(.*$|#if ENABLE(MEDIA_STREAM)\n    addSupplementWithoutRefCountedCheck<UserMediaCaptureManager>(); // BrowserPS5\n#endif\n&|' \
+    "the WebProcess answering with the devices"
+patch_source WebCore/platform/mediastream/gstreamer/GStreamerCaptureDeviceManager.cpp \
+    's|^namespace WebCore {$|#if PLATFORM(PLAYSTATION)\nextern "C" gboolean browserps5_audio_src_register(void); // BrowserPS5\n#endif\n\n&|
+     s|^        gst_device_provider_register(nullptr, "mock-device-provider".*$|&\n#if PLATFORM(PLAYSTATION)\n        browserps5_audio_src_register(); // poc/media/ps5audiosrc\n#endif|
+     s|^    // Monitor the bus for future device messages\.$|// BrowserPS5: as connectSimpleBusMessageCallback, no GLib loop runs this watch; making one aborts in a title.\n#if USE(GLIB_EVENT_LOOP)\n&|
+     /Monitor the bus for future device messages/,/^    }), this);$/s/^    }), this);$/&\n#endif/' \
+    "the PS5's microphone among the devices, and no hot-plug watch"
+# As MediaSourcePrivate.h below: a marked member of a marked class, which this port's dllexport refuses.
+for name in RealtimeMediaSource RealtimeMediaSourceCenter; do
+    patch_source "WebCore/platform/mediastream/$name.h" \
+        "/^class WEBCORE_EXPORT $name /,/^};/{/^class /!s/WEBCORE_EXPORT //}" \
+        "the exports inside an exported class"
+done
 
 # 2026-11-11 (BrowserPS5 RN, the "plus" engine: ENABLE_CONTENT_EXTENSIONS):
 # the content rule store did not compile off Cocoa and GLib (a span of

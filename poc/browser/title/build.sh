@@ -99,6 +99,9 @@ mic_stub_flags=()
 if [[ ${TITLE_MIC:-0} == 1 ]]; then
     cflags+=(-DTITLE_MIC)
     mic_objs=("$work/obj/mic.o")
+fi
+# The stub too for WEBKIT=1: the pages' microphone (media/ps5audiosrc, among WebKit's libraries).
+if [[ ${TITLE_MIC:-0} == 1 || $webkit == 1 ]]; then
     mic_stubs=("$work/stubs/libSceAudioIn.so")
     mic_stub_flags=(--stub "$work/stubs/libSceAudioIn.so")
 fi
@@ -143,8 +146,8 @@ if [[ ${TITLE_KBM:-0} == 1 ]]; then
         kbm_stub_flags+=(--stub "$work/stubs/libSce$lib.so")
     done
 fi
-if [[ ${TITLE_MIC:-0} == 1 ]]; then
-    cc "${cflags[@]}" -c "$here/mic.c" -o "$work/obj/mic.o"
+[[ ${TITLE_MIC:-0} == 1 ]] && cc "${cflags[@]}" -c "$here/mic.c" -o "$work/obj/mic.o"
+if (( ${#mic_stubs[@]} )); then
     cc -std=c11 -O2 -fPIC -c "$here/audioin_link_stub.c" -o "$work/obj/libSceAudioIn_stub.o"
     "$sdk/bin/prospero-lld" --shared -soname libSceAudioIn.prx -o "$work/stubs/libSceAudioIn.so" \
         "$work/obj/libSceAudioIn_stub.o"

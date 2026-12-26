@@ -50,3 +50,5 @@ PS5_Vulkan fork), cmake ≥ 3.20, ninja, perl, python3, ruby, git, node (for the
 The browser's unit tests run on the PC: `make -C poc/browser test`. The IPC transport's (WebKit's messages over TCP
 and named shared memory): `bash poc/webkit/ipc-transport/test.sh`. The touch pad's gestures:
 `cc -O2 -Wall -Werror poc/hello_page/touch_surface_test.c -lm -o touch_test && ./touch_test`.
+
+The microphone's source, listed and read as WebKit does it: `bash poc/media/ps5audiosrc/src_host_test.sh`.

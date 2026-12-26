@@ -123,6 +123,7 @@ along with this program; see the file COPYING. If not, see
 #include <WebKit/WKOpenPanelParametersRef.h>
 #include <WebKit/WKOpenPanelResultListener.h>
 #include <WebKit/WKPageUIClient.h>
+#include <WebKit/WKUserMediaPermissionRequest.h>  // a page's microphone (decideMicPermission)
 #endif
 #ifdef ENGINE_PLUS
 #include <WebKit/WKPagePrivate.h>
@@ -3348,6 +3349,7 @@ static bool upload_pending(void);
 // A page's alert(), confirm() and prompt(): the dialog's ask mode (ui_split only).
 static bool ask_command(const char* command, const char* text);
 static void ask_abandon(void);
+static void ask_abandon_mic(void);
 static bool ask_native_input(const input_event_t* e);
 #endif
 #ifdef APP_RN
@@ -11704,6 +11706,9 @@ didCommitNavigation(WKPageRef p, WKNavigationRef, WKTypeRef, const void*) {
   if(p != page(PAGE)) {  // a tab behind
     return;
   }
+#ifdef APP_RN
+  ask_abandon_mic();  // getUserMedia() does not stop the script: the page that asked can leave
+#endif
   POC_LOG("first bytes of the page in, %.0f ms after start",
           poc_now_ms() - app.start_ms);
   ring_off();
@@ -12593,7 +12598,7 @@ pause_pages(void) {
 #ifdef APP_RN
     run_script(PAGE, AWAY_PAUSE_FRAMES, 0, ignore_result);  // (2026-11-14: and in the frames of other sites)
 #endif
-    WKPageSetMuted(page(PAGE), kWKMediaAudioMuted);
+    WKPageSetMuted(page(PAGE), kWKMediaAudioMuted | kWKMediaMicrophoneCaptureMuted);
     pause_state.media = true;
     POC_LOG("%s: the page's media paused and muted; its WebProcess stays in the title", why);
   }
@@ -13956,6 +13961,9 @@ tab_front(void) {
 // The tab in front goes behind: its picture, hidden.
 static void
 tab_behind(void) {
+#ifdef APP_RN
+  ask_abandon_mic();  // a page can open a tab while the microphone's question is up
+#endif
   game_set(false);  // the game stays behind; its tab asks again when it comes back
   game_wanted = false;
   tab_shoot(tab_current);
@@ -13969,7 +13977,8 @@ tab_behind(void) {
              ".forEach(function(m){if(!m.paused)m.pause();});"
              "d.querySelectorAll('iframe').forEach(function(f){try{p(f.contentDocument);}"
              "catch(e){}});}catch(e){}})(document)", 0, ignore_result);
-  WKPageSetMuted(page(PAGE), kWKMediaAudioMuted);
+  // Its microphone stops too: muting the sound alone leaves it recording.
+  WKPageSetMuted(page(PAGE), kWKMediaAudioMuted | kWKMediaMicrophoneCaptureMuted);
   WKViewSetVisible(tabs[tab_current].view, false);
   WKViewSetActive(tabs[tab_current].view, false);
 }
@@ -21228,7 +21237,7 @@ runOpenPanel(WKPageRef p, WKFrameRef, WKOpenPanelParametersRef parameters,
 // for prompt(), "OK" and "Cancelar" (circle). A page that asks more than
 // five times in ten seconds gets no more windows for half a minute.
 static struct {
-  int kind;           // 0 none, 1 alert, 2 confirm, 3 prompt, 4 RN: a site asks to show notifications
+  int kind;           // 0 none, 1 alert, 2 confirm, 3 prompt; RN: a site asks for 4 notifications, 5 the microphone
   WKTypeRef listener; // kept until answered
   double times[5];    // when the last five were asked
   double quiet_until; // no windows before this (a page asking on and on)
@@ -21236,6 +21245,7 @@ static struct {
 
 #ifdef APP_RN
 static void notify_permission_done(WKTypeRef request, bool ok);
+static void mic_permission_done(WKTypeRef request, bool ok);
 #endif
 
 static void
@@ -21243,6 +21253,10 @@ ask_answer(int kind, WKTypeRef listener, bool ok, const char* text) {
 #ifdef APP_RN
   if(kind == 4) {
     notify_permission_done(listener, ok);
+    return;
+  }
+  if(kind == 5) {
+    mic_permission_done(listener, ok);
     return;
   }
 #endif
@@ -21293,25 +21307,34 @@ ask_abandon(void) {
   }
 }
 
+// The microphone's question alone: the others stop the page's script.
+static void
+ask_abandon_mic(void) {
+  if(ask.kind == 5) {
+    ask_abandon();
+  }
+}
+
 // The app's own window (ask_box.h): made, shown; closed; what the controller does to it.
 static bool
 ask_native_show(int kind, const char* host, const char* text, const char* value) {
   char title[320];
   ask_box_t box = {};
 
-  if(kind == 4) {  // a permission: the site's name alone, and what each button does
+  if(kind >= 4) {  // a permission: the site's name alone, and what each button does
     snprintf(title, sizeof(title), "%s", host);
   } else if(host && *host) {
     snprintf(title, sizeof(title), lang_en() ? LM("%s says") : "%s diz", host);
   } else {
     snprintf(title, sizeof(title), "%s", lang_en() ? LM("This page says") : "Esta página diz");
   }
-  const char* const yes = kind != 4 ? "OK" : lang_en() ? LM("Allow") : "Permitir";
-  const char* const no = kind == 1 ? 0 : kind == 4 ? (lang_en() ? LM("Block") : "Bloquear") : lang_en() ? LM("Cancel") : "Cancelar";
+  const char* const yes = kind < 4 ? "OK" : lang_en() ? LM("Allow") : "Permitir";
+  const char* const no = kind == 1 ? 0 : kind >= 4 ? (lang_en() ? LM("Block") : "Bloquear") : lang_en() ? LM("Cancel") : "Cancelar";
   if(ask_box_draw(&box, "/data/homebrew/" TITLE_ID "/fonts", title, text, kind == 3 ? value : 0, yes, no, app.accent)) {
     POC_LOG("ask: the window could not be drawn (no font?)");
     return false;
   }
+  game_set(false);  // a page that has the controller would leave the window with no buttons to answer it
   pthread_mutex_lock(&app.lock);
   free(ask_native.box.pixels);
   ask_native.box = box;
@@ -21359,13 +21382,9 @@ ask_native_input(const input_event_t* e) {
   return e->kind != INPUT_MOVE;  // the cursor still moves
 }
 
-// True if the dialog shows the question (the listener is answered later).
+// Counts a window a page asks for. True on the fifth in ten seconds: none for half a minute.
 static bool
-ask_show(WKPageRef p, int kind, WKStringRef message, WKStringRef value, WKTypeRef listener) {
-  const double now = poc_now_ms();
-  if(p != page(PAGE) || ask.kind || app.dialog_open || app.keys_open || pause_state.away || now < ask.quiet_until) {
-    return false;  // a tab behind, one open already, or a page asking on and on: the answer is "no"
-  }
+ask_too_often(double now) {
   memmove(&ask.times[0], &ask.times[1], sizeof(ask.times) - sizeof(ask.times[0]));
   ask.times[4] = now;
   if(ask.times[0] > 0 && now - ask.times[0] < 10000) {
@@ -21373,6 +21392,19 @@ ask_show(WKPageRef p, int kind, WKStringRef message, WKStringRef value, WKTypeRe
     bar_notify(lang_en() ? LM("This page keeps opening windows: none for half a minute")
                          : "Esta página não pára de abrir janelas: meio minuto sem nenhuma", "info");
     POC_LOG("ask: five in ten seconds, no more for 30 s");
+    return true;
+  }
+  return false;
+}
+
+// True if the dialog shows the question (the listener is answered later).
+static bool
+ask_show(WKPageRef p, int kind, WKStringRef message, WKStringRef value, WKTypeRef listener) {
+  const double now = poc_now_ms();
+  if(p != page(PAGE) || ask.kind || app.dialog_open || app.keys_open || pause_state.away || now < ask.quiet_until) {
+    return false;  // a tab behind, one open already, or a page asking on and on: the answer is "no"
+  }
+  if(ask_too_often(now)) {
     return false;
   }
   static char text[4096];
@@ -21719,6 +21751,53 @@ notify_native_install(WKContextRef context) {
     WKNotificationManagerSetProvider(notify_manager, &provider.base);
   }
 }
+
+// A page calls getUserMedia() for the microphone. WebKit keeps the answer while the page stays.
+static void
+mic_permission_done(WKTypeRef request, bool ok) {
+  WKUserMediaPermissionRequestRef r = (WKUserMediaPermissionRequestRef)request;
+  WKArrayRef mics = WKUserMediaPermissionRequestAudioDeviceUIDs(r);
+  if(ok && WKArrayGetSize(mics)) {
+    WKStringRef camera = string("");
+    WKUserMediaPermissionRequestAllow(r, (WKStringRef)WKArrayGetItemAtIndex(mics, 0), camera);
+    WKRelease(camera);
+  } else {  // WebKit keeps only a "permission denied": not for a question nobody answered
+    WKUserMediaPermissionRequestDeny(r, ok ? kWKNoCaptureDevices : ask_abandoned ? kWKOtherFailure : kWKPermissionDenied);
+  }
+  WKRelease(mics);
+  POC_LOG("mic: %s", ask_abandoned ? "not answered" : ok ? "allowed by the user" : "blocked by the user");
+}
+
+static void
+decideMicPermission(WKPageRef p, WKFrameRef, WKSecurityOriginRef origin, WKSecurityOriginRef,
+                    WKUserMediaPermissionRequestRef request, const void*) {
+  char name[192], host[256];
+
+  take_string(WKSecurityOriginCopyToString(origin), name, sizeof(name));
+  // The microphone alone (no camera, no screen), of a web page: a file has no host to show.
+  if(!WKUserMediaPermissionRequestRequiresMicrophoneCapture(request)
+     || WKUserMediaPermissionRequestRequiresCameraCapture(request)
+     || WKUserMediaPermissionRequestRequiresDisplayCapture(request)
+     || !url_is_web(name)) {
+    WKUserMediaPermissionRequestDeny(request, kWKPermissionDenied);
+    POC_LOG("mic: %s asked: refused (not the microphone alone, or not a web page)", name);
+    return;
+  }
+  // Of the page in front, with no other window open and not asking on and on. Nobody said no: WebKit
+  // must not keep this answer, so the page can ask again.
+  const double now = poc_now_ms();
+  if(p != page(PAGE) || ask.kind || app.dialog_open || app.keys_open || pause_state.away
+     || now < ask.quiet_until || ask_too_often(now)
+     || !ask_native_show(5, url_host(name, host, sizeof(host)),
+                         lang_en() ? LM("This site wants to use the microphone.") : "Este site quer usar o microfone.", 0)) {
+    WKUserMediaPermissionRequestDeny(request, kWKOtherFailure);
+    POC_LOG("mic: %s asked: no window now", name);
+    return;
+  }
+  ask.kind = 5;
+  ask.listener = WKRetain(request);
+  POC_LOG("mic: %s asks to use the microphone: the app's window", name);
+}
 #endif
 
 // What the dialog's ask mode sent. True if the command was one of its.
@@ -21761,6 +21840,7 @@ upload_client_install(WKPageRef p) {
   }
 #ifdef APP_RN
   client.decidePolicyForNotificationPermissionRequest = decideNotificationPermission;
+  client.decidePolicyForUserMediaPermissionRequest = decideMicPermission;
 #endif
   WKPageSetPageUIClient(p, &client.base);
 }
@@ -22603,6 +22683,9 @@ main(void) {
   // 2026-11-10 21:50: the pages' and their workers' console messages into
   // the log (WhatsApp Web's workers stopped answering, with no error event).
   WKPreferencesSetLogsPageMessagesToSystemConsoleEnabled(page_preferences, true);
+#endif
+#ifdef APP_RN
+  WKPreferencesSetMediaDevicesEnabled(page_preferences, true);  // navigator.mediaDevices, for the microphone
 #endif
   page_content = WKUserContentControllerCreate();
 #ifdef ENGINE_PLUS

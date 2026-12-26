@@ -244,6 +244,8 @@ fix_glib() {  # <GLib source directory>
 #    missing-plugin message, which WebKit takes for an unsupported format),
 #    scaletempo (audiofx, for playbackRate), the WebVTT encoder (subenc) and
 #    Opus.
+#    Web Audio's decodeAudioData reads the file with giostreamsrc (gio) and
+#    splits its channels with deinterleave (interleave).
 #    The include path finds libiconv's iconv.h (meson looks for iconv with
 #    the compiler alone, and the SDK's compiler only sees the sysroot's
 #    include/, not user/homebrew/include).
@@ -289,6 +291,7 @@ step_gstreamer() {
         -Dgstreamer:registry=false \
         -Dgstreamer:ptp-helper=disabled \
         -Dgst-plugins-base:app=enabled \
+        -Dgst-plugins-base:gio=enabled \
         -Dgst-plugins-base:playback=enabled \
         -Dgst-plugins-base:typefind=enabled \
         -Dgst-plugins-base:pbtypes=enabled \
@@ -302,6 +305,7 @@ step_gstreamer() {
         -Dgst-plugins-good:deinterlace=enabled \
         -Dgst-plugins-good:videofilter=enabled \
         -Dgst-plugins-good:audiofx=enabled \
+        -Dgst-plugins-good:interleave=enabled \
         -Dgst-plugins-bad:subenc=enabled \
         -Dgst-plugins-bad:opus=enabled \
         -Dgst-plugins-good:isomp4=enabled \
